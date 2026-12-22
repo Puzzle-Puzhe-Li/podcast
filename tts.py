@@ -14,7 +14,7 @@ TARGET_WPM = 140
 RATE = "-5%"
 
 
-_ABBR = re.compile(r"\b(?:U\.S|U\.K|e\.g|i\.e|etc|vs|Dr|Mr|Ms|St|Ph\.D|Fig)\.", re.IGNORECASE)
+_ABBR = re.compile(r"\b(?:U\.S|U\.K|e\.g|i\.e|etc|vs|Dr|Mr|Ms|St|Ph\.D|Fig|et al|No|approx|Inc|Ltd|Corp|Jr|Sr)\.", re.IGNORECASE)
 
 
 def split_en_sentences(text):
@@ -69,17 +69,21 @@ async def synthesize(text, voice, rate):
 
 
 def sentence_start_times(sentence_bounds, word_bounds, sentences):
+    n = len(sentences)
     if sentence_bounds:
-        return [cb["offset"] / 10_000_000 for cb in sentence_bounds]
-    starts = []
-    idx = 0
-    for sent in sentences:
-        if idx < len(word_bounds):
-            starts.append(word_bounds[idx]["offset"] / 10_000_000)
-        else:
-            starts.append(starts[-1] if starts else 0.0)
-        idx += len(sent.split())
-    return starts
+        starts = [cb["offset"] / 10_000_000 for cb in sentence_bounds]
+    else:
+        starts = []
+        idx = 0
+        for sent in sentences:
+            if idx < len(word_bounds):
+                starts.append(word_bounds[idx]["offset"] / 10_000_000)
+            else:
+                starts.append(starts[-1] if starts else 0.0)
+            idx += len(sent.split())
+    while len(starts) < n:
+        starts.append(starts[-1] if starts else 0.0)
+    return starts[:n]
 
 
 async def main(path):
