@@ -1,4 +1,5 @@
 import asyncio
+import html
 import json
 import os
 import pathlib
@@ -148,6 +149,51 @@ async def build_zip(txt_path):
     return txt_path.with_suffix(".zip")
 
 
+def extract_mp3(zip_path):
+    with zipfile.ZipFile(zip_path) as z:
+        name = next(n for n in z.namelist() if n.endswith(".mp3"))
+        return z.read(name)
+
+
+def build_site(txt_path, title, mp3_bytes):
+    site = pathlib.Path("site")
+    site.mkdir(exist_ok=True)
+    (site / "daily.mp3").write_bytes(mp3_bytes)
+    (site / "daily.txt").write_bytes(txt_path.read_bytes())
+
+    css = (
+        "body{font-family:-apple-system,'PingFang SC','Segoe UI',sans-serif;max-width:720px;"
+        "margin:0 auto;padding:24px;line-height:1.8;color:#1a1a1a}"
+        "h1{font-size:1.5em;margin-bottom:4px}.meta{color:#888;font-size:.9em}"
+        "audio{width:100%;margin:16px 0}.en{font-size:1.05em}.zh{color:#555;font-size:.95em}"
+        ".dl a{color:#2a7ae2}"
+    )
+    text = txt_path.read_text(encoding="utf-8")
+    paras = []
+    for b in re.split(r"\n\s*\n", text):
+        b = b.strip()
+        if not b:
+            continue
+        esc = html.escape(b)
+        cls = "zh" if re.search(r"[\u4e00-\u9fff]", b) else "en"
+        paras.append(f'<p class="{cls}">{esc}</p>')
+    date = datetime.now(BEIJING).strftime("%Y-%m-%d")
+    doc = (
+        "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n"
+        "<meta charset=\"utf-8\">\n"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+        f"<title>{html.escape(title)}</title>\n<style>{css}</style>\n"
+        "</head>\n<body>\n<article>\n"
+        f"<h1>{html.escape(title)}</h1>\n"
+        f"<p class=\"meta\">{date} · 每日神经科学英语听力</p>\n"
+        "<audio controls preload=\"none\" src=\"daily.mp3\"></audio>\n"
+        "<p class=\"dl\"><a href=\"daily.mp3\">下载 MP3</a> · <a href=\"daily.txt\">下载文本</a></p>\n"
+        + "\n".join(paras) + "\n</article>\n</body>\n</html>\n"
+    )
+    (site / "index.html").write_text(doc, encoding="utf-8")
+    return site
+
+
 def aliyun_access_token():
     body = {"grant_type": "refresh_token", "refresh_token": ALIYUN_REFRESH_TOKEN}
     if ALIYUN_CLIENT_ID:
@@ -294,11 +340,13 @@ def main():
             aliyun_upload(token, drive_id, f)
             print(f"      已上传 {f.name}")
     elif storage == "github":
-        print("[5/5] 上传到 GitHub Releases ...")
-        with zipfile.ZipFile(zip_path) as z:
-            mp3_name = next(n for n in z.namelist() if n.endswith(".mp3"))
-            mp3_bytes = z.read(mp3_name)
+        print("[5/5] 生成网页 + 上传 Releases ...")
+        mp3_bytes = extract_mp3(zip_path)
+        build_site(txt_path, title, mp3_bytes)
         github_upload([("daily.mp3", mp3_bytes), ("daily.txt", txt_path.read_bytes())])
+        owner, _, name = os.environ.get("GITHUB_REPOSITORY", "").partition("/")
+        print(f"      网页链接: https://{owner}.github.io/{name}/")
+        print(f"      mp3 直链: https://{owner}.github.io/{name}/daily.mp3")
     else:
         print("[5/5] 本地模式：跳过上传")
 
