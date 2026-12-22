@@ -1,6 +1,8 @@
 import asyncio
 import pathlib
 import re
+import shutil
+import subprocess
 import sys
 
 import edge_tts
@@ -103,6 +105,24 @@ def sentence_start_times(sentence_bounds, word_bounds, sentences):
     return starts[:n]
 
 
+def _fix_mp3_duration(path):
+    """edge-tts 输出的 MP3 缺少时长元数据，用 ffmpeg 重编码为标准 CBR 以补全长时头。"""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("未找到 ffmpeg，无法修复 MP3 时长元数据")
+    tmp = path.with_name(path.stem + ".reenc.mp3")
+    subprocess.run(
+        [
+            ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(path),
+            "-acodec", "libmp3lame", "-ar", "44100", "-b:a", "128k",
+            str(tmp),
+        ],
+        check=True,
+    )
+    tmp.replace(path)
+
+
 async def main(path, base=None):
     txt = pathlib.Path(path)
     text = txt.read_text(encoding="utf-8")
@@ -131,6 +151,10 @@ async def main(path, base=None):
         rate = f"{pct:+d}%"
     else:
         wpm = total_words / (duration / 60)
+
+    _fix_mp3_duration(mp3_path)
+    duration = MP3(mp3_path).info.length
+    wpm = total_words / (duration / 60)
 
     starts = sentence_start_times(sentence_bounds, word_bounds, sentences)
     lrc_lines = []
