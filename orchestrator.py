@@ -354,10 +354,16 @@ def main():
         print(f"      mp3 直链: https://{owner}.github.io/{name}/daily.mp3")
     elif storage == "baidu":
         print("[5/5] 上传到百度网盘 ...")
-        os.environ["BAIDU_ACCESS_TOKEN"] = baidu_upload.refresh_access_token()
+        # 优先用已有的 access_token（有效期 30 天），避免每次运行都刷新把 refresh_token 用掉
+        if not os.environ.get("BAIDU_ACCESS_TOKEN"):
+            os.environ["BAIDU_ACCESS_TOKEN"] = baidu_upload.refresh_access_token()
         for f in (mp3, lrc):
             remote = f"{BAIDU_REMOTE_DIR}/{f.name}"
             resp = baidu_upload.upload(str(f), remote)
+            # access_token 过期时刷新一次后重试
+            if resp.get("error_code"):
+                os.environ["BAIDU_ACCESS_TOKEN"] = baidu_upload.refresh_access_token()
+                resp = baidu_upload.upload(str(f), remote)
             if resp.get("error_code"):
                 print(f"      上传失败 {f.name}: {resp}")
                 sys.exit(1)
