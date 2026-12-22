@@ -13,7 +13,10 @@ import requests
 import tts
 
 BEIJING = timezone(timedelta(hours=8))
-UA = {"User-Agent": "Mozilla/5.0 (daily-news-pipeline)"}
+UA = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+    "Accept": "application/rss+xml, application/xml, text/xml, */*",
+}
 
 DEEPSEEK_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
 ALIYUN_REFRESH_TOKEN = os.environ.get("ALIYUN_REFRESH_TOKEN", "")
@@ -21,6 +24,9 @@ ALIYUN_CLIENT_ID = os.environ.get("ALIYUN_CLIENT_ID", "")
 ALIYUN_CLIENT_SECRET = os.environ.get("ALIYUN_CLIENT_SECRET", "")
 
 RSS_FEEDS = [
+    "https://news.google.com/rss/search?q=brain-computer+interface&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=neural+implant+OR+neuroprosthetics&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=motor+neuroscience+OR+neural+decoding+OR+spinal+cord+stimulation&hl=en-US&gl=US&ceid=US:en",
     "https://www.nature.com/nature.rss",
     "https://www.nature.com/neuro.rss",
     "https://www.science.org/rss/news_current.xml",
@@ -52,6 +58,22 @@ SYSTEM_PROMPT = """你是一位专业的神经科学科普写手，为英语学�
 只输出一个 JSON 对象：{"title": "英文标题", "content": "正文"}。content 就是最终的 .txt 正文，不要输出任何其他文字、不要用 markdown 代码块。"""
 
 
+def _local(tag):
+    return tag.rsplit("}", 1)[-1]
+
+
+def _find(node, name):
+    for el in node:
+        if _local(el.tag) == name:
+            return el
+    return None
+
+
+def _text(node, name):
+    el = _find(node, name)
+    return (el.text or "").strip() if el is not None else ""
+
+
 def fetch_news():
     items = []
     for url in RSS_FEEDS:
@@ -59,11 +81,19 @@ def fetch_news():
             resp = requests.get(url, headers=UA, timeout=30)
             resp.raise_for_status()
             root = ET.fromstring(resp.content)
-            for item in root.iter("item"):
-                title = (item.findtext("title") or "").strip()
-                link = (item.findtext("link") or "").strip()
-                date = (item.findtext("pubDate") or item.findtext("dc:date") or "").strip()
-                desc = (item.findtext("description") or "").strip()
+            nodes = [e for e in root.iter() if _local(e.tag) in ("item", "entry")]
+            for node in nodes:
+                title = _text(node, "title")
+                if not title:
+                    continue
+                if _local(node.tag) == "entry":
+                    link_el = _find(node, "link")
+                    link = (link_el.get("href") or "").strip() if link_el is not None else ""
+                    date = _text(node, "updated") or _text(node, "published")
+                else:
+                    link = _text(node, "link")
+                    date = _text(node, "pubDate") or _text(node, "date")
+                desc = _text(node, "description") or _text(node, "summary") or _text(node, "content")
                 desc = re.sub(r"<[^>]+>", " ", desc)
                 desc = re.sub(r"\s+", " ", desc).strip()
                 items.append({"title": title, "link": link, "date": date, "summary": desc[:500]})
