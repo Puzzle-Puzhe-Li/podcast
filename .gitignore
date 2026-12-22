@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 *.txt
+!requirements.txt
 *.zip
 *.mp3
 *.lrc
