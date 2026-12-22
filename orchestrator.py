@@ -48,16 +48,21 @@ SYSTEM_PROMPT = """你是一位专业的神经科学科普写手，为英语学�
 - 面向有专业背景的听众，约 CEFR C1，用词与概念可较深。
 - 脑机接口、运动神经科学领域的常见概念（如 BCI、ALS、脊髓损伤、运动皮层、神经元、电极、解码、自由度等）不要再加通俗解释；仅对罕见或全新的术语作简短说明。
 
+【工作流程（务必按顺序完成，不要跳过）】
+1. 先写一篇完整的英文新闻稿：只用英文，600~800 个英文单词，约 6~8 个自然段。
+2. 再把英文稿逐句翻译成中文，译文与英文句严格一一对应。
+3. 最后按下述【输出格式】把中英文逐句对齐，组织成最终文本。
+
 【篇幅与结构】
-- 正文 600~800 词，目标约 700 词。
+- 英文正文 600~800 词，目标约 700 词。这里的词数只统计英文单词，中文译文一律不计入。
+- 约 6~8 个自然段，每段 3~6 句。
 - 结构：开场引入 → 主体（背景、方法、关键发现）→ 意义与展望。
 
 【输出格式（极其重要）】
-- 正文按"段落"组织。
-- 每个段落内，每行输出「一句英文 + 对应中文译文」，英文与中文之间用 `||` 分隔，行首用序号 `1.` `2.` `3.` … 标注。
+- 每个自然段内，每行输出「一句英文 + 对应中文译文」，英文与中文之间用 `||` 分隔，行首用序号 `1.` `2.` `3.` … 标注，每个自然段都从 1 开始重新编号。
 - 英文句与中文句必须逐句一一对应、序号一致：禁止把一句英文拆成多句中文，也禁止把多句英文合并成一句中文。
 - 每句必须以清晰的句末标点结尾（英文 . ! ?，中文 。！？）。
-- 段落与段落之间用单独一行 `====` 分隔。
+- 每个自然段之间必须用单独一行 `====` 分隔，绝不能把所有句子写成一段。
 - 不要写标题、日期、来源、生词表。
 
 示例：
@@ -117,23 +122,10 @@ def fetch_news():
     return items
 
 
-def call_deepseek(items):
-    news_text = "\n".join(
-        f"- {it['title']} | {it['date']} | {it['summary']}"
-        for it in items[:40]
-    )
-    user = (
-        "以下是最近从期刊抓取的神经科学新闻条目（标题 | 日期 | 摘要）：\n"
-        f"{news_text}\n\n"
-        "请从中选 1 条最值得写的新闻，按系统提示的规范写稿，并以 JSON 输出："
-        '{"title": "英文标题", "content": "正文"}。'
-    )
+def _deepseek_chat(messages):
     payload = {
         "model": "deepseek-chat",
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user},
-        ],
+        "messages": messages,
         "response_format": {"type": "json_object"},
         "temperature": 0.7,
     }
@@ -146,8 +138,62 @@ def call_deepseek(items):
     content = resp.json()["choices"][0]["message"]["content"].strip()
     content = re.sub(r"^```(?:json)?\s*", "", content)
     content = re.sub(r"\s*```$", "", content)
-    obj = json.loads(content)
-    return obj["title"].strip(), obj["content"].strip()
+    return json.loads(content)
+
+
+def _validate(content):
+    # 返回 (段落数, 英文词数)，中文译文不计入词数
+    paragraphs = tts.parse_txt(content)
+    en_words = sum(len(en.split()) for para in paragraphs for en, _ in para)
+    return len(paragraphs), en_words
+
+
+MIN_EN_WORDS = 500
+MIN_PARAGRAPHS = 5
+
+
+def call_deepseek(items):
+    news_text = "\n".join(
+        f"- {it['title']} | {it['date']} | {it['summary']}"
+        for it in items[:40]
+    )
+    user = (
+        "以下是最近从期刊抓取的神经科学新闻条目（标题 | 日期 | 摘要）：\n"
+        f"{news_text}\n\n"
+        "请从中选 1 条最值得写的新闻，按系统提示的规范写稿，并以 JSON 输出："
+        '{"title": "英文标题", "content": "正文"}。'
+    )
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": user},
+    ]
+    obj = _deepseek_chat(messages)
+    title = obj["title"].strip()
+    content = obj["content"].strip()
+
+    # 词数/段数不达标时，保持同一标题、同一新闻，只让 DeepSeek 改稿（不重新选材，避免触发查重）
+    for attempt in range(2):
+        para_count, en_words = _validate(content)
+        if en_words >= MIN_EN_WORDS and para_count >= MIN_PARAGRAPHS:
+            break
+        print(f"      词数 {en_words}/段数 {para_count} 不达标，第 {attempt + 1} 次改稿 ...")
+        rewrite_user = (
+            f"上一稿英文只有 {en_words} 个单词（要求 600~800，中文不计入），"
+            f"且只有 {para_count} 个自然段（要求 6~8 段）。\n"
+            f'请保持【同一篇新闻】和【同一个标题 "{title}"】不变，只重新写正文：'
+            "正文必须达到 600~800 个英文单词，约 6~8 个自然段，并严格按系统提示的格式输出"
+            "（每行 `序号. 英文 || 中文`，段间单独一行 `====`）。\n"
+            '只输出 JSON：{"title": "英文标题", "content": "正文"}。'
+        )
+        messages.append({"role": "assistant", "content": json.dumps({"title": title, "content": content}, ensure_ascii=False)})
+        messages.append({"role": "user", "content": rewrite_user})
+        obj = _deepseek_chat(messages)
+        content = obj["content"].strip()
+    else:
+        para_count, en_words = _validate(content)
+        print(f"      [warn] 改稿后仍不达标：词数 {en_words}/段数 {para_count}，继续使用")
+
+    return title, content
 
 
 def save_txt(title, content):
