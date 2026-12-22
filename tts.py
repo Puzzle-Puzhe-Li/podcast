@@ -2,7 +2,6 @@ import asyncio
 import pathlib
 import re
 import sys
-import zipfile
 
 import edge_tts
 from mutagen.mp3 import MP3
@@ -53,6 +52,24 @@ def format_ts(seconds):
     return f"[{mm:02d}:{ss:02d}.{cs:02d}]"
 
 
+def format_srt_ts(seconds):
+    ms = int(round(seconds * 1000))
+    h = ms // 3600000
+    m = (ms % 3600000) // 60000
+    s = (ms % 60000) // 1000
+    milli = ms % 1000
+    return f"{h:02d}:{m:02d}:{s:02d},{milli:03d}"
+
+
+def format_vtt_ts(seconds):
+    ms = int(round(seconds * 1000))
+    h = ms // 3600000
+    m = (ms % 3600000) // 60000
+    s = (ms % 60000) // 1000
+    milli = ms % 1000
+    return f"{h:02d}:{m:02d}:{s:02d}.{milli:03d}"
+
+
 async def synthesize(text, voice, rate):
     communicate = edge_tts.Communicate(text, voice=voice, rate=rate)
     audio = bytearray()
@@ -86,7 +103,7 @@ def sentence_start_times(sentence_bounds, word_bounds, sentences):
     return starts[:n]
 
 
-async def main(path):
+async def main(path, base=None):
     txt = pathlib.Path(path)
     text = txt.read_text(encoding="utf-8")
     paragraphs = parse_txt(text)
@@ -94,10 +111,16 @@ async def main(path):
     full_text = " ".join(sentences)
     total_words = sum(len(s.split()) for s in sentences)
 
+    out_dir = txt.parent
+    stem = base or txt.stem
+    mp3_path = out_dir / f"{stem}.mp3"
+    lrc_path = out_dir / f"{stem}.lrc"
+    srt_path = out_dir / f"{stem}.srt"
+    vtt_path = out_dir / f"{stem}.vtt"
+
     rate = RATE
     for _ in range(3):
         audio, sentence_bounds, word_bounds = await synthesize(full_text, VOICE, rate)
-        mp3_path = txt.with_suffix(".mp3")
         mp3_path.write_bytes(audio)
         duration = MP3(mp3_path).info.length
         wpm = total_words / (duration / 60)
@@ -118,20 +141,37 @@ async def main(path):
             lrc_lines.append(zh)
             si += 1
         lrc_lines.append("")
-    lrc_path = txt.with_suffix(".lrc")
     lrc_path.write_text("\n".join(lrc_lines).rstrip("\n") + "\n", encoding="utf-8")
 
-    zip_path = txt.with_suffix(".zip")
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.write(mp3_path, mp3_path.name)
-        zf.write(lrc_path, lrc_path.name)
+    entries = [pair for para in paragraphs for pair in para]
+    bounds = []
+    for i, (en, zh) in enumerate(entries):
+        start = starts[i]
+        end = starts[i + 1] if i + 1 < len(starts) else duration
+        if end - start < 0.5:
+            end = start + 0.5
+        bounds.append((start, end))
 
-    mp3_path.unlink(missing_ok=True)
-    lrc_path.unlink(missing_ok=True)
+    srt_blocks = []
+    vtt_lines = ["WEBVTT", ""]
+    for i, ((en, zh), (start, end)) in enumerate(zip(entries, bounds)):
+        body = f"{en}\n{zh}" if zh else en
+        srt_blocks.append(f"{i + 1}\n{format_srt_ts(start)} --> {format_srt_ts(end)}\n{body}\n")
+        vtt_lines.append(f"{format_vtt_ts(start)} --> {format_vtt_ts(end)}")
+        vtt_lines.append(en)
+        if zh:
+            vtt_lines.append(zh)
+        vtt_lines.append("")
+    srt_path.write_text("\n".join(srt_blocks), encoding="utf-8")
+    vtt_path.write_text("\n".join(vtt_lines), encoding="utf-8")
 
-    print(f"ZIP: {zip_path}")
+    print(f"MP3: {mp3_path}")
+    print(f"LRC: {lrc_path}")
+    print(f"SRT: {srt_path}")
+    print(f"VTT: {vtt_path}")
     print(f"句数: {len(sentences)} | 段数: {len(paragraphs)}")
     print(f"词数: {total_words} | 时长: {duration:.1f}s | 语速: {wpm:.0f} wpm | 速率: {rate}")
+    return mp3_path, lrc_path, srt_path, vtt_path
 
 
 if __name__ == "__main__":

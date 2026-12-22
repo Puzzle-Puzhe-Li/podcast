@@ -6,11 +6,11 @@ import pathlib
 import re
 import sys
 import xml.etree.ElementTree as ET
-import zipfile
 from datetime import datetime, timedelta, timezone
 
 import requests
 
+import baidu_upload
 import tts
 
 BEIJING = timezone(timedelta(hours=8))
@@ -23,6 +23,9 @@ DEEPSEEK_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
 ALIYUN_REFRESH_TOKEN = os.environ.get("ALIYUN_REFRESH_TOKEN", "")
 ALIYUN_CLIENT_ID = os.environ.get("ALIYUN_CLIENT_ID", "")
 ALIYUN_CLIENT_SECRET = os.environ.get("ALIYUN_CLIENT_SECRET", "")
+
+BAIDU_DIR = os.environ.get("BAIDU_DIR", "神经科学脑机接口英语新闻")
+BAIDU_REMOTE_DIR = f"/apps/{BAIDU_DIR}"
 
 RSS_FEEDS = [
     "https://news.google.com/rss/search?q=brain-computer+interface&hl=en-US&gl=US&ceid=US:en",
@@ -141,25 +144,21 @@ def save_txt(title, content):
     safe_title = re.sub(r'[\\/:*?"<>|]', "", title).strip()
     path = pathlib.Path(f"{today} {safe_title}.txt")
     path.write_text(content.replace("\r\n", "\n").strip() + "\n", encoding="utf-8")
-    return path
+    return path, safe_title
 
 
-async def build_zip(txt_path):
-    await tts.main(str(txt_path))
-    return txt_path.with_suffix(".zip")
+async def build_media(txt_path, base):
+    return await tts.main(str(txt_path), base)
 
 
-def extract_mp3(zip_path):
-    with zipfile.ZipFile(zip_path) as z:
-        name = next(n for n in z.namelist() if n.endswith(".mp3"))
-        return z.read(name)
-
-
-def build_site(txt_path, title, mp3_bytes):
+def build_site(txt_path, title, media):
+    mp3, lrc, srt, vtt = media
     site = pathlib.Path("site")
     site.mkdir(exist_ok=True)
-    (site / "daily.mp3").write_bytes(mp3_bytes)
     (site / "daily.txt").write_bytes(txt_path.read_bytes())
+    for ext, src in ((".mp3", mp3), (".lrc", lrc), (".srt", srt), (".vtt", vtt)):
+        if src and src.exists():
+            (site / f"daily{ext}").write_bytes(src.read_bytes())
 
     css = (
         "body{font-family:-apple-system,'PingFang SC','Segoe UI',sans-serif;max-width:720px;"
@@ -186,8 +185,10 @@ def build_site(txt_path, title, mp3_bytes):
         "</head>\n<body>\n<article>\n"
         f"<h1>{html.escape(title)}</h1>\n"
         f"<p class=\"meta\">{date} · 每日神经科学英语听力</p>\n"
-        "<audio controls preload=\"none\" src=\"daily.mp3\"></audio>\n"
-        "<p class=\"dl\"><a href=\"daily.mp3\">下载 MP3</a> · <a href=\"daily.txt\">下载文本</a></p>\n"
+        "<audio controls preload=\"none\" src=\"daily.mp3\">\n"
+        "<track kind=\"subtitles\" src=\"daily.vtt\" srclang=\"en\" label=\"English\" default>\n"
+        "</audio>\n"
+        "<p class=\"dl\"><a href=\"daily.mp3\">下载 MP3</a> · <a href=\"daily.srt\">SRT 字幕</a> · <a href=\"daily.vtt\">VTT 字幕</a> · <a href=\"daily.lrc\">LRC 歌词</a> · <a href=\"daily.txt\">文本</a></p>\n"
         + "\n".join(paras) + "\n</article>\n</body>\n</html>\n"
     )
     (site / "index.html").write_text(doc, encoding="utf-8")
@@ -312,6 +313,9 @@ def main():
     if storage == "github" and (not os.environ.get("GITHUB_TOKEN") or not os.environ.get("GITHUB_REPOSITORY")):
         print("STORAGE=github 但缺少 GITHUB_TOKEN / GITHUB_REPOSITORY")
         sys.exit(1)
+    if storage == "baidu" and (not os.environ.get("BAIDU_REFRESH_TOKEN") or not os.environ.get("BAIDU_APP_KEY") or not os.environ.get("BAIDU_SECRET_KEY")):
+        print("STORAGE=baidu 但缺少 BAIDU_REFRESH_TOKEN / BAIDU_APP_KEY / BAIDU_SECRET_KEY")
+        sys.exit(1)
 
     print("[1/4] 抓取新闻 ...")
     items = fetch_news()
@@ -325,28 +329,39 @@ def main():
     print(f"      标题: {title}")
 
     print("[3/4] 保存 txt ...")
-    txt_path = save_txt(title, content)
+    txt_path, safe_title = save_txt(title, content)
     print(f"      {txt_path}")
 
-    print("[4/4] 合成音频 + 打包 zip ...")
-    zip_path = asyncio.run(build_zip(txt_path))
-    print(f"      {zip_path}")
+    print("[4/4] 合成音频 + 生成字幕 ...")
+    media = asyncio.run(build_media(txt_path, safe_title))
+    mp3, lrc, srt, vtt = media
+    print(f"      {mp3}")
+    print(f"      {lrc}")
 
     if storage == "aliyun":
         print("[5/5] 上传到阿里云盘 ...")
         token = aliyun_access_token()
         drive_id = aliyun_drive_id(token)
-        for f in (txt_path, zip_path):
+        for f in (txt_path, mp3, lrc):
             aliyun_upload(token, drive_id, f)
             print(f"      已上传 {f.name}")
     elif storage == "github":
         print("[5/5] 生成网页 + 上传 Releases ...")
-        mp3_bytes = extract_mp3(zip_path)
-        build_site(txt_path, title, mp3_bytes)
-        github_upload([("daily.mp3", mp3_bytes), ("daily.txt", txt_path.read_bytes())])
+        build_site(txt_path, title, media)
+        github_upload([("daily.mp3", mp3.read_bytes()), ("daily.txt", txt_path.read_bytes())])
         owner, _, name = os.environ.get("GITHUB_REPOSITORY", "").partition("/")
         print(f"      网页链接: https://{owner}.github.io/{name}/")
         print(f"      mp3 直链: https://{owner}.github.io/{name}/daily.mp3")
+    elif storage == "baidu":
+        print("[5/5] 上传到百度网盘 ...")
+        os.environ["BAIDU_ACCESS_TOKEN"] = baidu_upload.refresh_access_token()
+        for f in (mp3, lrc):
+            remote = f"{BAIDU_REMOTE_DIR}/{f.name}"
+            resp = baidu_upload.upload(str(f), remote)
+            if resp.get("error_code"):
+                print(f"      上传失败 {f.name}: {resp}")
+                sys.exit(1)
+            print(f"      已上传 {f.name} -> {remote}")
     else:
         print("[5/5] 本地模式：跳过上传")
 

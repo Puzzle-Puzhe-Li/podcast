@@ -6,4 +6,6 @@ site/
 *.zip
 *.mp3
 *.lrc
+*.srt
+*.vtt
 .env
