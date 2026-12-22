@@ -28,15 +28,62 @@ def split_zh_sentences(text):
     return [p for p in re.split(r"(?<=[。！？；])\s*", text) if p.strip()]
 
 
-def parse_txt(text):
-    text = text.replace("\r\n", "\n").strip()
-    blocks = [b.strip() for b in re.split(r"\n\s*\n", text) if b.strip()]
+def _is_zh(text):
+    return bool(re.search(r"[\u4e00-\u9fff]", text))
+
+
+def _parse_numbered(text):
+    # 新格式：每行「序号. 英文 || 中文」，段落用 ==== 分隔。=== 视作空行后按空行切段。
+    text = re.sub(r"\n\s*=+\s*\n", "\n\n", text)
     paragraphs = []
-    for i in range(0, len(blocks), 2):
-        en_block = blocks[i]
-        zh_block = blocks[i + 1] if i + 1 < len(blocks) else ""
-        en_sents = split_en_sentences(en_block)
-        zh_sents = split_zh_sentences(zh_block)
+    for block in re.split(r"\n\s*\n", text):
+        pairs = []
+        for raw in block.strip().split("\n"):
+            ln = raw.strip()
+            if not ln:
+                continue
+            # 去掉行首序号（"1." "2、" "3)" 等）
+            ln = re.sub(r"^\s*\d+\s*[.、)）]\s*", "", ln)
+            if "||" in ln:
+                en, zh = ln.split("||", 1)
+            elif "|" in ln:
+                en, zh = ln.split("|", 1)
+            else:
+                en, zh = ln, ""
+            en, zh = en.strip(), zh.strip()
+            if en:
+                pairs.append((en, zh))
+        if pairs:
+            paragraphs.append(pairs)
+    return paragraphs
+
+
+def _parse_by_language(text):
+    # 兼容旧格式/模型漏格式：按语言逐行配对，不依赖段间空行。
+    lines = [ln.strip() for ln in text.split("\n") if ln.strip()]
+    chunks = []
+    for ln in lines:
+        kind = "zh" if _is_zh(ln) else "en"
+        if chunks and chunks[-1][0] == kind:
+            chunks[-1] = (kind, chunks[-1][1] + " " + ln)
+        else:
+            chunks.append((kind, ln))
+
+    paragraphs = []
+    i = 0
+    while i < len(chunks):
+        if chunks[i][0] != "en":
+            i += 1
+            continue
+        en_text = chunks[i][1]
+        zh_text = ""
+        if i + 1 < len(chunks) and chunks[i + 1][0] == "zh":
+            zh_text = chunks[i + 1][1]
+            i += 2
+        else:
+            i += 1
+        en_sents = split_en_sentences(en_text)
+        zh_sents = split_zh_sentences(zh_text) if zh_text else []
         pairs = [
             (en_sents[j], zh_sents[j] if j < len(zh_sents) else "")
             for j in range(len(en_sents))
@@ -44,6 +91,13 @@ def parse_txt(text):
         if pairs:
             paragraphs.append(pairs)
     return paragraphs
+
+
+def parse_txt(text):
+    text = text.replace("\r\n", "\n").strip()
+    if "||" in text:
+        return _parse_numbered(text)
+    return _parse_by_language(text)
 
 
 def format_ts(seconds):

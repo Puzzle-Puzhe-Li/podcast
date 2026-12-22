@@ -53,10 +53,21 @@ SYSTEM_PROMPT = """你是一位专业的神经科学科普写手，为英语学�
 - 结构：开场引入 → 主体（背景、方法、关键发现）→ 意义与展望。
 
 【输出格式（极其重要）】
-- 正文按"段落"组织，每段两段式：先一整段英文（句子间用空格连写、不换行），空一行后接一整段中文译文（句子直接连写、不换行），段与段之间再空一行。
-- 每句必须以清晰的句末标点（英文 . ! ? ，中文 。！？）结尾，方便切分。
-- 中文译文与英文句逐句对应（数量一致）。
+- 正文按"段落"组织。
+- 每个段落内，每行输出「一句英文 + 对应中文译文」，英文与中文之间用 `||` 分隔，行首用序号 `1.` `2.` `3.` … 标注。
+- 英文句与中文句必须逐句一一对应、序号一致：禁止把一句英文拆成多句中文，也禁止把多句英文合并成一句中文。
+- 每句必须以清晰的句末标点结尾（英文 . ! ?，中文 。！？）。
+- 段落与段落之间用单独一行 `====` 分隔。
 - 不要写标题、日期、来源、生词表。
+
+示例：
+1. The FDA has just cleared a broader eligibility window. || 美国FDA刚刚放宽了入组窗口。
+2. Until now, most studies enrolled patients late. || 到目前为止，大多数研究招募的都是晚期患者。
+
+====
+
+1. Why does timing matter so much? || 为什么时机如此重要？
+2. Because a BCI is not a plug-and-play device. || 因为脑机接口不是即插即用的设备。
 
 【最终输出】
 只输出一个 JSON 对象：{"title": "英文标题", "content": "正文"}。content 就是最终的 .txt 正文，不要输出任何其他文字、不要用 markdown 代码块。"""
@@ -169,13 +180,12 @@ def build_site(txt_path, title, media):
     )
     text = txt_path.read_text(encoding="utf-8")
     paras = []
-    for b in re.split(r"\n\s*\n", text):
-        b = b.strip()
-        if not b:
-            continue
-        esc = html.escape(b)
-        cls = "zh" if re.search(r"[\u4e00-\u9fff]", b) else "en"
-        paras.append(f'<p class="{cls}">{esc}</p>')
+    for para in tts.parse_txt(text):
+        en_text = " ".join(en for en, _ in para)
+        zh_text = " ".join(zh for _, zh in para if zh)
+        paras.append(f'<p class="en">{html.escape(en_text)}</p>')
+        if zh_text:
+            paras.append(f'<p class="zh">{html.escape(zh_text)}</p>')
     date = datetime.now(BEIJING).strftime("%Y-%m-%d")
     doc = (
         "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n"
