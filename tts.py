@@ -162,7 +162,8 @@ async def main(path, base=None):
     for para in paragraphs:
         for en, zh in para:
             lrc_lines.append(f"{format_ts(starts[si])}{en}")
-            lrc_lines.append(zh)
+            if zh:
+                lrc_lines.append(zh)
             si += 1
         lrc_lines.append("")
     lrc_path.write_text("\n".join(lrc_lines).rstrip("\n") + "\n", encoding="utf-8")
