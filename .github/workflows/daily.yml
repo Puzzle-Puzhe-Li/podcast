@@ -2,8 +2,8 @@ name: daily-news
 
 on:
   schedule:
-    # UTC 03:00 = 北京时间 11:00（中国无夏令时）
-    - cron: "0 3 * * *"
+    # UTC 04:00 = 北京时间 12:00（中国无夏令时）
+    - cron: "0 4 * * *"
   workflow_dispatch: {}
 
 jobs:
