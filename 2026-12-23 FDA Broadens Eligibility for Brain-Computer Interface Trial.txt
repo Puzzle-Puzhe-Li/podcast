@@ -1,0 +1,20 @@
+1. The FDA has just cleared a wider eligibility window for a major brain-computer interface trial. || 美国FDA刚刚为一项大型脑机接口试验放宽了入组窗口。
+2. Until now, most studies enrolled patients only after their disease had advanced quite far. || 到目前为止，大多数研究只招募病情已经相当晚期的患者。
+3. That narrow window has long limited who could take part. || 这一狭窄的窗口长期以来限制了谁能参与。
+4. The change matters because a BCI is not a plug-and-play device. || 这一变化很重要，因为脑机接口不是即插即用的设备。
+5. Decoders need time to learn a patient's neural signals, and patients need time to learn the system. || 解码器需要时间学习患者的神经信号，患者也需要时间学习这套系统。
+6. Enrolling people earlier gives both sides more runway before function is lost. || 更早入组让双方在功能丧失之前都有更多缓冲时间。
+
+====
+
+1. The trial targets ALS, where speech and movement decline progressively. || 该试验针对的是ALS，患者的言语和运动能力会逐渐衰退。
+2. Earlier access could preserve communication while it still matters most. || 更早获得接口，可能在交流仍然最关键的时候保住沟通能力。
+3. It also lets researchers compare outcomes across a wider range of disease stages. || 这也让研究人员能在更广的病程阶段之间比较结果。
+4. That kind of data has been scarce, and it is exactly what regulators want. || 这类数据一直很稀缺，而这正是监管机构想要的。
+
+====
+
+1. Still, broader eligibility raises real questions about consent and timing. || 不过，放宽入组确实带来了关于知情同意和时机选择的现实问题。
+2. Some patients may face surgery before they feel ready. || 有些患者可能在心理上还没准备好就要面对手术。
+3. The trial will need careful counseling to keep that balance honest. || 该试验需要细致的咨询，才能让这种平衡保持诚实。
+4. If it works, the model could reshape how BCI studies are designed. || 如果奏效，这一模式可能重塑脑机接口研究的设计方式。
