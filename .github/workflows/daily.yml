@@ -2,8 +2,8 @@ name: daily-news
 
 on:
   schedule:
-    # UTC 04:00 = 北京时间 12:00（中国无夏令时）
-    - cron: "0 4 * * *"
+    # 临时测试：每 5 分钟，用于验证 schedule 是否能被 GitHub 派发（原为 UTC 04:00 = 北京 12:00）
+    - cron: "*/5 * * * *"
   workflow_dispatch: {}
 
 jobs:
