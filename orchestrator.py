@@ -42,6 +42,7 @@ SYSTEM_PROMPT = """你是一位专业的神经科学科普写手，为英语学�
 1. 只选发布日期在最近 7 天内的新闻。
 2. 领域排序：脑机接口（brain-computer / brain-machine interface、神经接口、脑植入、神经解码、ECoG、运动想象等）> 运动神经科学（运动皮层、运动控制、脊髓、假肢、运动学习）> 认知/系统神经科学 > 环路/分子神经科学 > 一般生物学 > 人工智能。
 3. 优先高影响力期刊、有明确应用前景的话题。
+4. 严禁重复报道：若候选新闻的主题与「已报道清单」中的标题相同或高度相似（同一论文 / 同一研究 / 同一事件），视为重复，必须跳过并改选下一条。
 
 【语言与难度】
 - 美式英语，口语化、自然，适合"听"。
@@ -122,6 +123,16 @@ def fetch_news():
     return items
 
 
+def load_reported():
+    """读取项目内历史 .txt 文件名，提取标题形成"已报道清单"，供 DeepSeek 判重。"""
+    reported = []
+    for p in pathlib.Path(".").glob("*.txt"):
+        m = re.match(r"^\d{4}-\d{2}-\d{2}\s+(.+)$", p.stem)
+        if m:
+            reported.append(m.group(1).strip())
+    return reported
+
+
 def _deepseek_chat(messages):
     payload = {
         "model": "deepseek-chat",
@@ -152,15 +163,24 @@ MIN_EN_WORDS = 100
 MIN_PARAGRAPHS = 3
 
 
-def call_deepseek(items):
+def call_deepseek(items, reported=None):
     news_text = "\n".join(
         f"- {it['title']} | {it['date']} | {it['summary']}"
         for it in items[:40]
     )
+    dedup_block = ""
+    if reported:
+        listed = "\n".join(f"- {t}" for t in reported)
+        dedup_block = (
+            "\n\n【已报道清单】以下是过去已经生成过的新闻标题，"
+            "请务必选择与其不重复的新主题：\n"
+            f"{listed}"
+        )
     user = (
         "以下是最近从期刊抓取的神经科学新闻条目（标题 | 日期 | 摘要）：\n"
-        f"{news_text}\n\n"
-        "请从中选 1 条最值得写的新闻，按系统提示的规范写稿，并以 JSON 输出："
+        f"{news_text}{dedup_block}\n\n"
+        "请从中选 1 条最值得写的新闻（须在最近 7 天内、且不与已报道清单重复），"
+        "按系统提示的规范写稿，并以 JSON 输出："
         '{"title": "英文标题", "content": "正文"}。'
     )
     messages = [
@@ -381,7 +401,10 @@ def main():
     print(f"      抓到 {len(items)} 条")
 
     print("[2/4] DeepSeek 选材 + 写稿 ...")
-    title, content = call_deepseek(items)
+    reported = load_reported()
+    if reported:
+        print(f"      已报道清单 {len(reported)} 条")
+    title, content = call_deepseek(items, reported)
     print(f"      标题: {title}")
 
     print("[3/4] 保存 txt ...")
