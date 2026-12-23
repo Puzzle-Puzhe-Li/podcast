@@ -14,6 +14,9 @@ MAX_WPM = 160
 TARGET_WPM = 140
 RATE = "-5%"
 
+_DATE_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}\s+")
+OUT_SUBDIR = "神经科学脑机接口英语新闻"
+
 
 _ABBR = re.compile(r"\b(?:U\.S|U\.K|e\.g|i\.e|etc|vs|Dr|Mr|Ms|St|Ph\.D|Fig|et al|No|approx|Inc|Ltd|Corp|Jr|Sr)\.", re.IGNORECASE)
 
@@ -185,8 +188,9 @@ async def main(path, base=None):
     full_text = " ".join(sentences)
     total_words = sum(len(s.split()) for s in sentences)
 
-    out_dir = txt.parent
-    stem = base or txt.stem
+    out_dir = txt.parent / OUT_SUBDIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = base or _DATE_PREFIX.sub("", txt.stem)
     mp3_path = out_dir / f"{stem}.mp3"
     lrc_path = out_dir / f"{stem}.lrc"
     srt_path = out_dir / f"{stem}.srt"
