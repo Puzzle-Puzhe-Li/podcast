@@ -7,3 +7,4 @@ site/
 *.srt
 *.vtt
 .env
+logs/

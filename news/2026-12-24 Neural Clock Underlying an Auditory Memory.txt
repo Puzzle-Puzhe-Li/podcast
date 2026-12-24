@@ -1,0 +1,13 @@
+How does the brain hold onto a sound long enough to recognize it? A new study suggests the answer lies in a dedicated neural clock. Researchers tracked activity in auditory cortex while animals kept a tone in mind across a short delay, and they found a population of neurons whose firing ramped steadily with elapsed time.
+
+大脑如何把一个声音保留足够长的时间，以便识别它？一项新研究认为答案在于一个专门的神经时钟。研究人员在动物于短暂延迟期间记住一个音调时追踪了听觉皮层的活动，他们发现有一群神经元的放电会随着时间流逝而稳定上升。
+
+
+That ramp was not a generic timer. When the animals had to remember a different sound, a separate set of cells took over, and the timing signal shifted accordingly. The team also showed that silencing these neurons during the delay erased the memory, while the animals still heard the sound normally.
+
+这种上升并不是一个通用的计时器。当动物需要记住另一个不同的声音时，另一组细胞接管了任务，计时信号也随之改变。研究团队还证明，在延迟期间让这些神经元沉默会抹去记忆，而动物仍能正常听到这个声音。
+
+
+The work points to a flexible, task-specific clock rather than one master pacemaker for all memories. If the same mechanism operates in humans, it could inform how we build better auditory prostheses, and it may help explain why timing deficits show up in so many disorders of memory and attention.
+
+这项工作指向的是一个灵活、任务特异的时钟，而不是一个掌管所有记忆的万能起搏器。如果同样的机制在人类身上也起作用，它可能为我们如何制造更好的听觉假体提供参考，也可能有助于解释为何时间感知缺陷会出现在如此多的记忆与注意障碍之中。

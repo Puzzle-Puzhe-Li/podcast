@@ -1,0 +1,13 @@
+Oligodendrocytes wrap axons in myelin, keeping neural signals fast and reliable across the brain and spinal cord. But these cells can also slide into a harmful, inflammatory-like state. Now a new study shows that this switch may be reversible, not a one-way street.
+
+寡突胶质细胞包裹轴突形成髓鞘，让脑和脊髓中的神经信号保持快速而可靠。但这类细胞也可能滑入一种有害、类似炎症的状态。如今一项新研究显示，这种转换或许可以逆转，而非单行道。
+
+
+Researchers tracked oligodendrocytes in mouse brain tissue as they shifted between their normal insulating role and a reactive state marked by altered gene expression. Using single-cell profiling, the team followed the change over time, comparing cells across both states. Crucially, the cells could return to a normal expression profile once the trigger faded, suggesting the damaging state is not permanent.
+
+研究人员追踪小鼠脑组织中的寡突胶质细胞，观察它们如何在正常的绝缘角色与基因表达改变的反应性状态之间转换。团队利用单细胞分析，随时间追踪这一变化，并比较两种状态下的细胞。关键在于，一旦诱因消退，细胞能够恢复到正常的表达谱，这说明这种损伤状态并非永久。
+
+
+The finding matters for demyelinating disease, where myelin loss and glial reactivity drive disability. If that reactive state can be steered back, it opens a possible therapeutic route for conditions like multiple sclerosis.
+
+这一发现对脱髓鞘疾病意义重大，因为髓鞘丢失和胶质细胞反应性正是导致功能丧失的原因。若能逆转这种反应性状态，就可能为多发性硬化等疾病开辟新的治疗途径。

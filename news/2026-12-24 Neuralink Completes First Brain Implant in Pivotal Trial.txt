@@ -1,0 +1,13 @@
+Neuralink has just completed the first brain implant in its pivotal trial, a milestone that pushes intracortical brain-computer interfaces out of early feasibility work and into the regulatory endgame. Unlike earlier compassionate-use cases, this study is built to generate the controlled data the FDA needs for market approval.
+
+Neuralink 刚刚在其关键性试验中完成了首例脑植入，这一里程碑将皮层内脑机接口从早期可行性研究推入了监管的收官阶段。与早前的同情用药病例不同，这项研究旨在产生 FDA 批准上市所需的对照数据。
+
+
+For years the field has wrestled with one stubborn problem: electrode threads are fragile, and the brain answers them with gliosis that slowly silences the signal. Neuralink pairs a surgical robot with flexible, high-channel-count threads, aiming to keep hundreds of units recording for years rather than months. The pivotal design will test whether that engineering holds up across a larger, more varied patient population.
+
+多年来，该领域一直在与一个顽固的问题较劲：电极丝很脆弱，而大脑会以胶质增生作出回应，逐渐让信号沉寂。Neuralink 将手术机器人与柔性的高通道数电极丝配对，目标是让数百个通道持续记录数年而非数月。这项关键性设计将检验这种工程方案能否在规模更大、差异更多的患者群体中站得住脚。
+
+
+If the data hold, the implications reach far beyond cursor control. A reliable, scalable implant could serve as a platform for speech decoding, sensory restoration, and closed-loop neuromodulation, turning BCI from a lab curiosity into a genuine clinical specialty.
+
+如果数据成立，其意义将远超光标控制。一种可靠、可扩展的植入装置有望成为语音解码、感觉恢复和闭环神经调控的平台，让脑机接口从实验室的奇观变成一门真正的临床专科。
