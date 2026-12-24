@@ -1,0 +1,11 @@
+Elon Musk says Neuralink's Blindsight implant is ready for its first human procedure, pending FDA clearance. He posted the claim on X on December twenty-second, adding that the device has worked in monkeys for five years.
+
+埃隆·马斯克说，Neuralink的Blindsight植入体已准备好进行首例人体植入，只待FDA批准。他在12月22日于X上发布了这一说法，并补充称该设备已在猴子身上工作了五年。
+
+Blindsight is the mirror image of Telepathy. Instead of reading neural activity, it writes to the brain. A camera mounted on glasses captures the scene and sends it wirelessly to electrodes on the visual cortex, bypassing damaged eyes and optic nerves. Stimulation there produces phosphenes, tiny points of light. Patterns of pulses are meant to spell out shapes and letters. Earlier cortical implants used the same trick, letting two blind volunteers read letters.
+
+Blindsight是Telepathy的镜像。它不读取神经活动，而是向大脑写入信号。装在眼镜上的摄像头捕捉场景，再把信息无线传给视觉皮层上的电极，绕开受损的眼睛和视神经。那里的电刺激会产生光幻视，也就是微小的光点。脉冲的组合则意在拼出形状和字母。此前的皮层植入体用过同样的招数，让两位盲人志愿者读出了字母。
+
+The FDA gave Blindsight breakthrough device designation in 2024, but no human trial is listed and no human data have been published. Whether the device can deliver useful vision remains an open, and far harder, question.
+
+FDA在2024年给了Blindsight"突破性设备"认定，但目前没有登记在册的人体试验，也没有发表任何人体数据。这台设备能否提供真正有用的视觉，仍是一个悬而未决、也困难得多的问题。

@@ -1,0 +1,11 @@
+Classic models of cortical learning require many precisely timed repetitions, yet adults can learn from a single experience. A Nature study from MIT now reveals a faster mechanism in the mouse visual cortex, centered on behavioral timescale synaptic plasticity, or BTSP.
+
+经典的皮层学习模型需要许多次时间精确的重复，但成年人却能从单次经历中学习。麻省理工学院的一项《自然》研究如今在小鼠视觉皮层中揭示了一种更快的机制，其核心是行为时间尺度突触可塑性，简称BTSP。
+
+Unlike conventional spike-timing rules, BTSP relies on plateau potentials, prolonged dendritic depolarizations lasting up to one and a half seconds. Researchers recorded layer five pyramidal neurons as mice watched video clips. Long plateaus immediately changed neuronal tuning and strengthened synaptic inputs active around the plateau. When a reward was suddenly linked to a new clip, plateaus became more frequent. Blocking them with optogenetics prevented the mice from learning the new association.
+
+与传统的脉冲时序规则不同，BTSP依赖于平台电位，即可持续长达1.5秒的树突去极化。研究人员在小鼠观看视频片段时记录了第五层锥体神经元。长平台电位会立即改变神经元的调谐，并增强在平台电位前后活跃的突触输入。当奖励突然改为与一个新的视频片段关联时，平台电位出现得更加频繁。用光遗传学阻断这些电位后，小鼠便无法学习新的关联。
+
+The findings challenge the idea that the neocortex learns only slowly. They could also inform research on cognitive disorders and artificial networks designed to learn rapidly from limited experience.
+
+这些发现挑战了新皮层只能缓慢学习的观点。它们还可能为认知障碍研究，以及旨在从有限经验中快速学习的人工网络设计提供启发。

@@ -1,0 +1,11 @@
+Visual prostheses usually rebuild sight one pixel at a time, but a new approach aims to evoke richer perceptions. Researchers at the U.S. National Institute of Mental Health are stimulating higher-order visual areas in monkeys, hoping the brain will construct meaningful images, including faces, instead of isolated phosphenes.
+
+视觉假体通常以逐像素的方式重建视觉，但一种新方法旨在唤起更丰富的感知。美国国家心理健康研究所的研究人员正在刺激猴子的高阶视觉脑区，希望让大脑构建包括面孔在内的有意义图像，而不是只产生孤立的光幻视。
+
+The team calls its method perceptography. A monkey reported whether stimulation had triggered a hallucinated image. Researchers then presented AI-generated pictures and tracked false alarms, gradually refining each image until it matched the animal’s apparent perception. Newer experiments use electrodes to stimulate and record from face-specific parts of the inferotemporal cortex. Eye movements and neural firing provide further clues to the monkey’s percept.
+
+该团队将这种方法称为perceptography，即“感知描绘”。一只猴子会报告刺激是否触发了幻视图像。随后，研究人员展示由人工智能生成的图片并追踪误报，逐步调整每张图像，直到它与猴子似乎感知到的内容相匹配。较新的实验使用电极刺激并记录颞下皮层中面孔特异区域的活动。眼动和神经放电则为猴子的感知内容提供了更多线索。
+
+The work remains preclinical, but a human trial could begin next year in someone who recently lost sight through eye trauma. If successful, the strategy could make artificial vision more contextual and personally meaningful.
+
+这项工作仍处于临床前阶段，但人体试验最快可能于明年在一名近期因眼外伤失明的受试者中开展。如果成功，这一策略可能让人工视觉更具情境信息，也更具个人意义。
